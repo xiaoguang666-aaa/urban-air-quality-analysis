@@ -1,0 +1,731 @@
+{
+ "generated_at": "2026-12-22 19:45",
+ "meta": {
+  "cities": "337",
+  "rows": "1469106",
+  "episodes": "22338",
+  "years": "13",
+  "global_start": "2014-01-01",
+  "global_end": "2026-09-30",
+  "built_at": "2026-12-22 13:46:28",
+  "standards": "GB 3095—2012 / HJ 633—2012",
+  "model_trained_at": "2026-12-22 14:11:00",
+  "model_data_end": "2026-09-30"
+ },
+ "raw_fields": [
+  {
+   "field": "date",
+   "name": "日期",
+   "type": "YYYY-MM-DD",
+   "unit": "—",
+   "note": "监测日期，主键组成部分"
+  },
+  {
+   "field": "aqi",
+   "name": "空气质量指数",
+   "type": "整数",
+   "unit": "—",
+   "note": "0–500，按 HJ 633—2012 分级"
+  },
+  {
+   "field": "level",
+   "name": "质量等级",
+   "type": "文本",
+   "unit": "—",
+   "note": "优/良/轻度污染/中度污染/重度污染/严重污染"
+  },
+  {
+   "field": "rank",
+   "name": "全国排名",
+   "type": "整数",
+   "unit": "—",
+   "note": "当天 AQI 在全国城市中的排名（站点公布值）"
+  },
+  {
+   "field": "pm25",
+   "name": "PM2.5 24 小时平均",
+   "type": "浮点",
+   "unit": "μg/m³",
+   "note": "细颗粒物"
+  },
+  {
+   "field": "pm10",
+   "name": "PM10 24 小时平均",
+   "type": "浮点",
+   "unit": "μg/m³",
+   "note": "可吸入颗粒物"
+  },
+  {
+   "field": "no2",
+   "name": "NO2 24 小时平均",
+   "type": "浮点",
+   "unit": "μg/m³",
+   "note": "二氧化氮"
+  },
+  {
+   "field": "so2",
+   "name": "SO2 24 小时平均",
+   "type": "浮点",
+   "unit": "μg/m³",
+   "note": "二氧化硫"
+  },
+  {
+   "field": "co",
+   "name": "CO 24 小时平均",
+   "type": "浮点",
+   "unit": "mg/m³",
+   "note": "一氧化碳"
+  },
+  {
+   "field": "o3",
+   "name": "O3 日最大 8 小时平均",
+   "type": "浮点",
+   "unit": "μg/m³",
+   "note": "臭氧"
+  }
+ ],
+ "derived_fields": [
+  {
+   "field": "year / month / dow / doy",
+   "type": "整数",
+   "note": "由 date 派生：年、月、星期（1=周一）、年内日序"
+  },
+  {
+   "field": "primary_pol",
+   "type": "文本",
+   "note": "首要污染物：六项污染物按 HJ 633—2012 计算 IAQI 后取最大者；最大 IAQI > 50 才认定"
+  },
+  {
+   "field": "primary_iaqi",
+   "type": "浮点",
+   "note": "首要污染物的 IAQI 值"
+  },
+  {
+   "field": "composite_aqi",
+   "type": "浮点",
+   "note": "由六项污染物反算的 AQI（= max IAQI），用于与公布 AQI 交叉校验"
+  },
+  {
+   "field": "gap_flagged",
+   "type": "布尔",
+   "note": "|composite_aqi − aqi| > 30 时标记为口径偏差（实测约 1.6% 记录）"
+  },
+  {
+   "field": "level（重标）",
+   "type": "文本",
+   "note": "以 aqi 为准重新标注等级，保证与分级标准一致"
+  }
+ ],
+ "tables": {
+  "agg_dow": {
+   "note": "星期预聚合立方体（城市 × 星期）",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "dow",
+     "type": "INTEGER"
+    },
+    {
+     "name": "n",
+     "type": "INTEGER"
+    },
+    {
+     "name": "aqi_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "pm25_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "o3_mean",
+     "type": "REAL"
+    }
+   ]
+  },
+  "agg_month": {
+   "note": "年月预聚合立方体（城市 × 年 × 月）",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "year",
+     "type": "INTEGER"
+    },
+    {
+     "name": "month",
+     "type": "INTEGER"
+    },
+    {
+     "name": "n",
+     "type": "INTEGER"
+    },
+    {
+     "name": "aqi_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "pm25_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "o3_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "good_rate",
+     "type": "REAL"
+    }
+   ]
+  },
+  "agg_season": {
+   "note": "各月多年平均立方体（城市 × 月份）",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "month",
+     "type": "INTEGER"
+    },
+    {
+     "name": "n",
+     "type": "INTEGER"
+    },
+    {
+     "name": "aqi_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "pm25_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "o3_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "good_rate",
+     "type": "REAL"
+    }
+   ]
+  },
+  "agg_year": {
+   "note": "年度预聚合立方体（城市 × 年）",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "year",
+     "type": "INTEGER"
+    },
+    {
+     "name": "n",
+     "type": "INTEGER"
+    },
+    {
+     "name": "aqi_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "pm25_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "pm10_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "no2_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "so2_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "co_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "o3_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "good_rate",
+     "type": "REAL"
+    },
+    {
+     "name": "heavy_days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "pm25_dominant",
+     "type": "REAL"
+    },
+    {
+     "name": "o3_dominant",
+     "type": "REAL"
+    },
+    {
+     "name": "rank_mean",
+     "type": "REAL"
+    }
+   ]
+  },
+  "backtest": {
+   "note": "次日预测回测明细（实际值 vs 预测值）",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "model",
+     "type": "TEXT"
+    },
+    {
+     "name": "date",
+     "type": "TEXT"
+    },
+    {
+     "name": "actual",
+     "type": "REAL"
+    },
+    {
+     "name": "pred",
+     "type": "REAL"
+    }
+   ]
+  },
+  "city": {
+   "note": "城市字典：名称、拼音 slug、省份、城市群、经纬度与年度汇总",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "name",
+     "type": "TEXT"
+    },
+    {
+     "name": "province",
+     "type": "TEXT"
+    },
+    {
+     "name": "province_short",
+     "type": "TEXT"
+    },
+    {
+     "name": "cluster",
+     "type": "TEXT"
+    },
+    {
+     "name": "lon",
+     "type": "REAL"
+    },
+    {
+     "name": "lat",
+     "type": "REAL"
+    },
+    {
+     "name": "rows",
+     "type": "INTEGER"
+    },
+    {
+     "name": "first_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "last_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "aqi_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "pm25_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "good_rate",
+     "type": "REAL"
+    },
+    {
+     "name": "heavy_days",
+     "type": "INTEGER"
+    }
+   ]
+  },
+  "daily": {
+   "note": "清洗后的日度明细（城市 × 日期），一行一天",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "date",
+     "type": "TEXT"
+    },
+    {
+     "name": "year",
+     "type": "INTEGER"
+    },
+    {
+     "name": "month",
+     "type": "INTEGER"
+    },
+    {
+     "name": "dow",
+     "type": "INTEGER"
+    },
+    {
+     "name": "doy",
+     "type": "INTEGER"
+    },
+    {
+     "name": "aqi",
+     "type": "INTEGER"
+    },
+    {
+     "name": "level",
+     "type": "TEXT"
+    },
+    {
+     "name": "rank",
+     "type": "INTEGER"
+    },
+    {
+     "name": "pm25",
+     "type": "REAL"
+    },
+    {
+     "name": "pm10",
+     "type": "REAL"
+    },
+    {
+     "name": "no2",
+     "type": "REAL"
+    },
+    {
+     "name": "so2",
+     "type": "REAL"
+    },
+    {
+     "name": "co",
+     "type": "REAL"
+    },
+    {
+     "name": "o3",
+     "type": "REAL"
+    },
+    {
+     "name": "primary_pol",
+     "type": "TEXT"
+    },
+    {
+     "name": "primary_iaqi",
+     "type": "REAL"
+    },
+    {
+     "name": "composite_aqi",
+     "type": "REAL"
+    }
+   ]
+  },
+  "episode": {
+   "note": "连续污染过程事件表",
+   "columns": [
+    {
+     "name": "id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "start_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "end_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "peak_aqi",
+     "type": "INTEGER"
+    },
+    {
+     "name": "peak_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "peak_level",
+     "type": "TEXT"
+    },
+    {
+     "name": "mean_aqi",
+     "type": "REAL"
+    },
+    {
+     "name": "primary_pol",
+     "type": "TEXT"
+    },
+    {
+     "name": "primary_label",
+     "type": "TEXT"
+    },
+    {
+     "name": "primary_share",
+     "type": "REAL"
+    },
+    {
+     "name": "heavy_days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "year",
+     "type": "INTEGER"
+    }
+   ]
+  },
+  "forecast": {
+   "note": "未来 1–7 天 AQI 预测值及 5%–95% 区间",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "model",
+     "type": "TEXT"
+    },
+    {
+     "name": "target_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "horizon",
+     "type": "INTEGER"
+    },
+    {
+     "name": "yhat",
+     "type": "REAL"
+    },
+    {
+     "name": "lo",
+     "type": "REAL"
+    },
+    {
+     "name": "hi",
+     "type": "REAL"
+    }
+   ]
+  },
+  "meta": {
+   "note": "构建元信息（城市数、记录数、构建时间、标准版本）",
+   "columns": [
+    {
+     "name": "key",
+     "type": "TEXT"
+    },
+    {
+     "name": "value",
+     "type": "TEXT"
+    }
+   ]
+  },
+  "model_importance": {
+   "note": "置换特征重要性：打乱该特征后 MAE 的增量",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "model",
+     "type": "TEXT"
+    },
+    {
+     "name": "feature",
+     "type": "TEXT"
+    },
+    {
+     "name": "importance",
+     "type": "REAL"
+    },
+    {
+     "name": "importance_std",
+     "type": "REAL"
+    },
+    {
+     "name": "rank",
+     "type": "INTEGER"
+    }
+   ]
+  },
+  "model_level_error": {
+   "note": "按实际 AQI 等级分层的误差（RMSE/MAE/MAPE/bias）",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "model",
+     "type": "TEXT"
+    },
+    {
+     "name": "horizon",
+     "type": "INTEGER"
+    },
+    {
+     "name": "level",
+     "type": "TEXT"
+    },
+    {
+     "name": "n",
+     "type": "INTEGER"
+    },
+    {
+     "name": "rmse",
+     "type": "REAL"
+    },
+    {
+     "name": "mae",
+     "type": "REAL"
+    },
+    {
+     "name": "mape",
+     "type": "REAL"
+    },
+    {
+     "name": "bias",
+     "type": "REAL"
+    }
+   ]
+  },
+  "model_metric": {
+   "note": "预测模型评价：城市 × 模型 × 预测窗口的 RMSE/MAE/MAPE",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "model",
+     "type": "TEXT"
+    },
+    {
+     "name": "horizon",
+     "type": "INTEGER"
+    },
+    {
+     "name": "rmse",
+     "type": "REAL"
+    },
+    {
+     "name": "mae",
+     "type": "REAL"
+    },
+    {
+     "name": "mape",
+     "type": "REAL"
+    },
+    {
+     "name": "n_test",
+     "type": "INTEGER"
+    },
+    {
+     "name": "test_start",
+     "type": "TEXT"
+    },
+    {
+     "name": "test_end",
+     "type": "TEXT"
+    }
+   ]
+  },
+  "quality": {
+   "note": "逐城市数据质量报告",
+   "columns": [
+    {
+     "name": "slug",
+     "type": "TEXT"
+    },
+    {
+     "name": "rows",
+     "type": "INTEGER"
+    },
+    {
+     "name": "expected_days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "missing_days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "missing_rate",
+     "type": "REAL"
+    },
+    {
+     "name": "first_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "last_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "gap_flagged",
+     "type": "INTEGER"
+    },
+    {
+     "name": "gap_rate",
+     "type": "REAL"
+    },
+    {
+     "name": "duplicates",
+     "type": "INTEGER"
+    },
+    {
+     "name": "dropped",
+     "type": "INTEGER"
+    },
+    {
+     "name": "good_rate",
+     "type": "REAL"
+    },
+    {
+     "name": "aqi_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "pm25_mean",
+     "type": "REAL"
+    },
+    {
+     "name": "heavy_days",
+     "type": "INTEGER"
+    }
+   ]
+  }
+ }
+}

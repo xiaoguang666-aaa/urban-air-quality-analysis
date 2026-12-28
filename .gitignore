@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.idea/
+.vscode/
+
+# Runtime data and large generated files (distributed via GitHub Releases instead)
+data/aqi.db
+data/aqi.db-*
+data/*.db
+data/aqi/
+data/_update_*/
+data/_partial_*.csv
+data/_*.log
+data/status.html
+data/search_cnki*.ps1
+data/_cnki_*.json
+data/_ppt_*.pptx
+
+# Official bulletin PDFs and extracted page images are large third-party documents
+data/official/*.pdf
+data/official/pages/
+data/ppt_assets/
+data/refs/
+
+# Local caches / editor / OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local administrative, report and private material (never publish without review)
+*.pptx
+*.docx
+*.pdf
+*.zip
+~$*
+新建文件夹/
+docs/archive/
+docs/handoff/

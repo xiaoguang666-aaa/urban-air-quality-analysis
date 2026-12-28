@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城市空气质量多维分析与可视化系统</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">AQ</div>
+      <div class="brand-text">
+        <strong>空气质量多维分析</strong>
+        <span>时空特征挖掘 · 可视化系统</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="overview">
+        <span class="nav-ico">◧</span><span>数据总览</span></button>
+      <button class="nav-item" data-view="pattern">
+        <span class="nav-ico">◈</span><span>时空格局</span></button>
+      <button class="nav-item" data-view="compare">
+        <span class="nav-ico">◍</span><span>多区域对比</span></button>
+      <button class="nav-item" data-view="episodes">
+        <span class="nav-ico">▤</span><span>污染过程</span></button>
+      <button class="nav-item" data-view="forecast">
+        <span class="nav-ico">◔</span><span>智能预测</span></button>
+      <button class="nav-item" data-view="report">
+        <span class="nav-ico">▣</span><span>报告导出</span></button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="foot-row"><span>数据源</span><b>天气后报 · 日度</b></div>
+      <div class="foot-row"><span>评价标准</span><b>GB 3095 / HJ 633</b></div>
+      <div class="foot-row"><span>运行模式</span><b>离线可用</b></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="pageTitle">数据总览</h1>
+        <p id="pageDesc">数据覆盖范围、清洗质量与等级结构</p>
+      </div>
+      <div class="topbar-meta" id="globalMeta"></div>
+      <button class="btn update-btn" id="btnUpdate" title="从源站抓取最新月份、重建分析库并重训模型">更新数据</button>
+    </header>
+
+    <div class="caveat-bar" title="详见 docs/交叉校验.md：2024 年公报中 O3 占超标天 45.3%，本数据仅 0.21%">
+      <b>数据局限</b>　本数据集的 O3 列并非“日最大 8 小时滑动平均”，臭氧相关结构占比、O3 主导判定与优良率仅作参考；PM2.5、PM10 与重污染结论不受此影响。
+    </div>
+
+    <div class="views">
+
+      <!-- ================= 1. 数据总览 ================= -->
+      <section class="view active" id="view-overview">
+        <div class="kpis" id="kpis"></div>
+
+        <div class="grid grid-2 grid-stretch">
+          <div class="card">
+            <div class="card-head"><h3>AQI 等级构成</h3><span class="hint">全部城市 · 全部年份</span></div>
+            <div class="chart" id="chartLevel"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>各城市记录覆盖时间轴</h3><span class="hint">横条为有效记录的起止区间，紫条表示 2015 年才开始有记录</span></div>
+            <div class="chart" id="chartCoverage" style="height:300px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>城市数据台账</h3>
+            <span class="hint">缺口 = 应有天数 − 实际记录；口径偏差 = 六项污染物反算 AQI 与公布值相差 30 以上</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="tableQuality">
+              <thead><tr>
+                <th>城市</th><th>省份</th><th>城市群</th><th class="num">记录数</th>
+                <th class="num">应有</th><th class="num">缺口</th><th class="num">缺测率</th>
+                <th class="num">口径偏差</th><th class="num">优良率</th>
+                <th class="num">AQI</th><th class="num">PM2.5</th><th class="num">重污染</th>
+                <th>起止</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. 时空格局 ================= -->
+      <section class="view" id="view-pattern">
+        <div class="toolbar">
+          <label>统计时段
+            <input type="date" id="patStart" class="mini-input date-input">
+            <span class="range-sep">至</span>
+            <input type="date" id="patEnd" class="mini-input date-input">
+          </label>
+          <button class="btn primary" id="patApply">应用时段</button>
+          <select id="patPreset" class="mini-select" title="快捷时段">
+            <option value="">快捷时段…</option>
+            <option value="last12">最近 12 个月</option>
+            <option value="thisyear">今年以来</option>
+            <option value="lastyear">去年全年</option>
+            <option value="all">全部时段</option>
+          </select>
+          <label>指标
+            <select id="patMetric">
+              <option value="aqi">AQI 均值</option>
+              <option value="pm25">PM2.5 均值</option>
+              <option value="o3">O3 均值</option>
+              <option value="good">优良率</option>
+              <option value="heavy">重污染天数</option>
+            </select>
+          </label>
+          <div class="spacer"></div>
+          <span class="hint" id="patHint"></span>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>全国城市空气质量分布</h3><span class="hint">色阶按所选时段指标的实际范围自适应</span></div>
+            <div class="chart" id="chartChina" style="height:420px"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>河南省分市格局</h3><span class="hint">同省内城市间对比，色阶自适应</span></div>
+            <div class="chart" id="chartHenan" style="height:420px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>时段内演变趋势</h3>
+            <span class="hint">所选时段按月聚合；可按全国 / 城市群 / 城市三个尺度查看</span>
+            <select id="patGroup" class="mini-select">
+              <option value="national">全国</option>
+              <option value="cluster">按城市群</option>
+              <option value="city">按城市</option>
+            </select>
+          </div>
+          <div class="chart" id="chartTrend" style="height:340px"></div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h3>季节热力格局</h3><span class="hint">所选时段内各年逐月 AQI</span>
+              <select id="patCity" class="mini-select"></select>
+            </div>
+            <div class="chart" id="chartSeason" style="height:320px"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>城市排名</h3><span class="hint">按所选指标排序</span></div>
+            <div class="chart" id="chartRank" style="height:320px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>月份与星期廓线</h3><span class="hint">所选时段内的季节与周内节律（与上方日期联动）</span></div>
+          <div class="chart" id="chartProfile" style="height:300px"></div>
+        </div>
+      </section>
+
+      <!-- ================= 3. 多区域对比 ================= -->
+      <section class="view" id="view-compare">
+        <div class="toolbar toolbar-wrap">
+          <label>统计时段
+            <input type="date" id="cmpStart" class="mini-input date-input">
+            <span class="range-sep">至</span>
+            <input type="date" id="cmpEnd" class="mini-input date-input">
+          </label>
+          <button class="btn primary" id="cmpApply">对比</button>
+          <select id="cmpPreset" class="mini-select" title="快捷时段">
+            <option value="">快捷时段…</option>
+            <option value="last12">最近 12 个月</option>
+            <option value="thisyear">今年以来</option>
+            <option value="lastyear">去年全年</option>
+            <option value="all">全部时段</option>
+          </select>
+          <label>对比城市<span class="hint">（最多 6 个）</span></label>
+          <input id="cmpSearch" class="mini-input" placeholder="搜索城市 / 省份" autocomplete="off">
+          <div class="chips" id="cmpChips"></div>
+          <div class="spacer"></div>
+          <button class="btn" id="cmpReset">重置</button>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>污染物结构雷达</h3><span class="hint">各轴独立缩放，数值为占 GB 3095 二级限值的比例（%），越小越清洁</span></div>
+            <div class="chart" id="chartRadar" style="height:400px"></div>
+          </div>
+          <div class="card">
+          <div class="card-head"><h3>污染物浓度对比</h3><span class="hint">柱高为所选时段均值</span></div>
+            <div class="chart" id="chartPollute" style="height:400px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>时段内演变对比</h3>
+            <span class="hint">所选时段内各城市按月聚合的变化轨迹</span>
+            <select id="cmpMetric" class="mini-select">
+              <option value="aqi">AQI 月均值</option>
+              <option value="pm25">PM2.5 月均值</option>
+              <option value="o3">O3 月均值</option>
+            </select>
+          </div>
+          <div class="chart" id="chartCmpTrend" style="height:360px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>对比数据表</h3><span class="hint" id="cmpNote"></span></div>
+          <div class="table-wrap">
+            <table class="table" id="tableCompare">
+              <thead><tr>
+                <th>城市</th><th>城市群</th><th class="num">AQI</th>
+                <th class="num">PM2.5</th><th class="num">PM10</th><th class="num">NO2</th>
+                <th class="num">SO2</th><th class="num">CO</th><th class="num">O3</th>
+                <th class="num">优良率</th><th class="num">重污染</th>
+                <th class="num">PM2.5 主导</th><th class="num">O3 主导</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 4. 污染过程 ================= -->
+      <section class="view" id="view-episodes">
+        <div class="toolbar">
+          <label>城市<select id="epCity"></select></label>
+          <label>年份<select id="epYear"></select></label>
+          <label>最短持续
+            <select id="epMin">
+              <option value="0">全部</option>
+              <option value="5">5 天以上</option>
+              <option value="7">7 天以上</option>
+              <option value="10">10 天以上</option>
+            </select>
+          </label>
+          <div class="spacer"></div>
+          <span class="hint" id="epHint"></span>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>污染过程时间轴</h3><span class="hint">横条为过程区间，颜色为峰值等级，长度即持续天数</span></div>
+          <div class="chart" id="chartEpisode" style="height:340px"></div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>过程频次与强度</h3><span class="hint">按年份统计</span></div>
+            <div class="chart" id="chartEpStat" style="height:320px"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>区域同步性</h3><span class="hint">按月统计同期 AQI 超标的城市数</span></div>
+            <div class="chart" id="chartSync" style="height:320px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>过程明细</h3><span class="hint" id="epMix"></span></div>
+          <div class="table-wrap">
+            <table class="table" id="tableEpisodes">
+              <thead><tr>
+                <th>城市</th><th>起</th><th>止</th><th class="num">持续天数</th>
+                <th class="num">峰值 AQI</th><th>峰值日期</th><th>峰值等级</th>
+                <th class="num">过程均值</th><th>首要污染物</th><th class="num">重污染天数</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 5. 智能预测 ================= -->
+      <section class="view" id="view-forecast">
+        <div class="toolbar">
+          <label>城市<select id="fcCity"></select></label>
+          <div class="spacer"></div>
+          <span class="hint" id="fcHint"></span>
+          <button class="btn" id="btnRetrain" title="用当前最新数据重新训练全部城市模型（约 25 分钟）">重新训练模型</button>
+        </div>
+
+        <div class="stale-banner" id="fcStale" style="display:none"></div>
+
+        <div class="card">
+          <div class="card-head"><h3>未来 7 天 AQI 预测</h3><span class="hint">阴影为测试集残差 5%–95% 分位区间</span></div>
+          <div class="chart" id="chartForecast" style="height:400px"></div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>特征重要性</h3><span class="hint">置换重要性：打乱该特征后 MAE 上升多少（越大越重要）</span></div>
+            <div class="chart" id="chartImportance" style="height:340px"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>按污染等级分层的误差</h3><span class="hint">避免总体 MAPE 掩盖重污染时段的偏差</span></div>
+            <div class="chart" id="chartLevelError" style="height:340px"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>模型对比（MAPE）</h3><span class="hint">1 / 3 / 7 天三个窗口</span></div>
+            <div class="chart" id="chartModel" style="height:320px"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>次日预测回测</h3><span class="hint" id="btHint"></span></div>
+            <div class="chart" id="chartBacktest" style="height:320px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>模型评价表</h3><span class="hint">测试集为最近 12 个月，按时间外推划分</span></div>
+          <div class="table-wrap">
+            <table class="table" id="tableModel">
+              <thead><tr>
+                <th>模型</th><th class="num">窗口</th><th class="num">RMSE</th>
+                <th class="num">MAE</th><th class="num">MAPE</th><th class="num">测试样本</th>
+                <th>测试区间</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 6. 报告导出 ================= -->
+      <section class="view" id="view-report">
+        <div class="grid grid-2">
+          <div class="card export-card">
+            <h3>数据质量报告</h3>
+            <p>各城市记录数、缺测率、口径偏差率、优良率与重污染天数，可直接作为数据治理章节的附表。</p>
+            <a class="btn primary" href="/api/export?kind=quality" download>导出 CSV</a>
+          </div>
+          <div class="card export-card">
+            <h3>年度统计宽表</h3>
+            <p>城市 × 年份的 AQI 与六项污染物年均值、优良率、重污染天数。</p>
+            <a class="btn primary" href="/api/export?kind=yearly" download>导出 CSV</a>
+          </div>
+          <div class="card export-card">
+            <h3>污染过程事件表</h3>
+            <p>识别出的全部连续污染过程，含起止日期、持续天数、峰值与首要污染物。</p>
+            <a class="btn primary" href="/api/export?kind=episodes" download>导出 CSV</a>
+          </div>
+          <div class="card export-card">
+            <h3>模型评价结果</h3>
+            <p>各城市、各模型、各预测窗口的 RMSE / MAE / MAPE 与测试区间。</p>
+            <a class="btn primary" href="/api/export?kind=metrics" download>导出 CSV</a>
+          </div>
+          <div class="card export-card">
+            <h3>特征重要性</h3>
+            <p>各城市入选模型的置换重要性（打乱该特征后 MAE 的增量）及排名。</p>
+            <a class="btn primary" href="/api/export?kind=importance" download>导出 CSV</a>
+          </div>
+          <div class="card export-card">
+            <h3>分层误差</h3>
+            <p>按实际 AQI 等级分层的 RMSE / MAE / MAPE 与平均偏差，用于分析重污染时段表现。</p>
+            <a class="btn primary" href="/api/export?kind=level_error" download>导出 CSV</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>官方公报交叉校验</h3>
+            <span class="hint">外部参照：生态环境部《中国生态环境状况公报》2023–2025 年全国地级及以上城市数据</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="tableValidation">
+              <thead><tr>
+                <th>年份</th><th>指标</th><th class="num">公报值</th>
+                <th class="num">本文数据</th><th class="num">差值</th><th>判定</th>
+              </tr></thead>
+              <tbody><tr><td colspan="6">加载中…</td></tr></tbody>
+            </table>
+          </div>
+          <p id="valFoot" class="hint" style="margin:8px 0 2px"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>系统说明</h3></div>
+          <div class="doc">
+            <p><b>数据来源</b>　天气后报城市空气质量栏目，日度记录，字段为日期、AQI、质量等级、全国排名、PM2.5、PM10、NO2、SO2、CO、O3。抓取脚本按 0.45 秒/次限速，支持断点续抓与增量写入。</p>
+            <p><b>口径依据</b>　GB 3095—2012《环境空气质量标准》、HJ 633—2012《环境空气质量指数（AQI）技术规定（试行）》。AQI 等级按标准重新标注，首要污染物由六项污染物分指数 IAQI 计算得出。</p>
+            <p><b>污染过程</b>　连续 3 天及以上 AQI &gt; 100 定义为一次污染过程；重污染天数为 AQI &gt; 200 的天数。</p>
+            <p><b>预测方法</b>　特征含滞后项、7/30/90 日滑动统计、日历周期项、污染物协同项与年份趋势；按时间外推划分，最近 12 个月为测试集；比较梯度提升树、随机森林、神经网络、线性模型与两种朴素基线。</p>
+            <p><b>模型解释</b>　对入选模型在测试集上计算置换特征重要性（打乱该特征后 MAE 的增量），并按实际 AQI 等级分层报告 RMSE / MAE / MAPE 与平均偏差，用于识别重污染时段的系统性低估。</p>
+            <p><b>交叉校验</b>　以生态环境部《中国生态环境状况公报》2023–2025 年全国地级及以上城市 PM2.5 年均浓度、优良天数比例为外部基准，核验数据口径的合理性。</p>
+            <p><b>数据局限</b>　交叉校验发现：PM2.5 年均浓度（差 0.9–1.3 μg/m³）与重污染天数比例（2024 年 0.84% 对 0.9%）与公报一致，但本数据集优良天数比例偏高 2.8–5.4 个百分点。归因于第三方站点的 O3 列偏低（其 P90 仅约 106 μg/m³）：公报中臭氧贡献了 45.3% 的超标天，而本数据以 O3 为首要污染物的超标天不足 0.5%。<b>因此 PM2.5、PM10 与重污染相关结论可信；涉及臭氧的结构占比与 O3 主导判定仅作参考。</b></p>
+            <p><b>离线运行</b>　ECharts 与中国/河南省地图 GeoJSON 均存放于本地 static 目录，不依赖外网 CDN，断网环境下可完整演示。</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- 数据更新进度面板（右下角浮层） -->
+<div class="update-panel" id="updatePanel">
+  <div class="up-head">
+    <div class="up-title">数据更新</div>
+    <button class="up-close" id="upClose" title="关闭面板（后台任务继续）">×</button>
+  </div>
+  <div class="up-stage" id="upStage">准备中…</div>
+  <div class="up-bar"><div class="up-fill" id="upFill"></div></div>
+  <div class="up-msg" id="upMsg"></div>
+  <pre class="up-log" id="upLog"></pre>
+</div>
+
+<script src="/static/vendor/echarts.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

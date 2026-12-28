@@ -1,0 +1,129 @@
+{
+ "generated_at": "2026-12-22 14:15",
+ "rows": [
+  {
+   "year": 2023,
+   "metric": "pm25",
+   "official": 30.0,
+   "mine": 31.21,
+   "diff": 1.21,
+   "unit": "μg/m³",
+   "verdict": "一致"
+  },
+  {
+   "year": 2023,
+   "metric": "good_rate",
+   "official": 85.5,
+   "mine": 90.77,
+   "diff": 5.27,
+   "unit": "%",
+   "verdict": "偏差较大"
+  },
+  {
+   "year": 2024,
+   "metric": "pm25",
+   "official": 29.3,
+   "mine": 30.19,
+   "diff": 0.89,
+   "unit": "μg/m³",
+   "verdict": "一致"
+  },
+  {
+   "year": 2024,
+   "metric": "good_rate",
+   "official": 87.2,
+   "mine": 92.56,
+   "diff": 5.36,
+   "unit": "%",
+   "verdict": "偏差较大"
+  },
+  {
+   "year": 2024,
+   "metric": "heavy_rate",
+   "official": 0.9,
+   "mine": 0.84,
+   "diff": -0.06,
+   "unit": "%",
+   "verdict": "一致"
+  },
+  {
+   "year": 2025,
+   "metric": "pm25",
+   "official": 28.0,
+   "mine": 29.27,
+   "diff": 1.27,
+   "unit": "μg/m³",
+   "verdict": "一致"
+  },
+  {
+   "year": 2025,
+   "metric": "good_rate",
+   "official": 88.1,
+   "mine": 90.89,
+   "diff": 2.79,
+   "unit": "%",
+   "verdict": "偏差较大"
+  }
+ ],
+ "ours": {
+  "2023": {
+   "ncity": 334,
+   "ndays": 118233,
+   "pm25": 31.21,
+   "good_rate": 90.77,
+   "heavy_rate": 1.77
+  },
+  "2024": {
+   "ncity": 334,
+   "ndays": 115523,
+   "pm25": 30.19,
+   "good_rate": 92.56,
+   "heavy_rate": 0.84
+  },
+  "2025": {
+   "ncity": 335,
+   "ndays": 120420,
+   "pm25": 29.27,
+   "good_rate": 90.89,
+   "heavy_rate": 0.9
+  }
+ },
+ "ok": 4,
+ "total": 7,
+ "ozone": {
+  "year": 2024,
+  "n": 115523,
+  "polluted": 8592,
+  "o3_polluted_days": 18,
+  "o3_share_of_polluted": 0.21,
+  "pm25_share_of_polluted": 72.7,
+  "pm10_share_of_polluted": 27.0,
+  "comp_polluted": 8548,
+  "comp_o3_days": 362,
+  "comp_o3_share_of_polluted": 4.2,
+  "o3_over160_days": 362,
+  "o3_p90": 106.0
+ },
+ "notes": [
+  {
+   "year": 2024,
+   "fact": "全国 339 个地级及以上城市中 222 个达标（占 65.5%），117 个超标（占 34.5%）",
+   "source": "2024 公报 一（一）1.1 城市达标情况"
+  },
+  {
+   "year": 2024,
+   "fact": "臭氧（O3）超标城市 81 个，占 23.9%；PM2.5 超标城市 87 个，占 25.7%；PM10 超标城市 40 个，占 11.8%",
+   "source": "2024 公报 一（一）1.1 与图 1-1"
+  },
+  {
+   "year": 2024,
+   "fact": "平均优良天数比例 87.2%（城市间 25.7%~100%），平均超标天数比例 12.8%",
+   "source": "2024 公报 一（一）1.2 各级别天数比例"
+  },
+  {
+   "year": 2024,
+   "fact": "以 O3、PM2.5、PM10、NO2 为首要污染物的超标天数分别占总超标天数的 45.3%、39.1%、15.7%、0.1%",
+   "source": "2024 公报 一（一）1.2"
+  }
+ ]
+}
