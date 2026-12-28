@@ -10,6 +10,10 @@ venv/
 # Runtime data and large generated files (distributed via GitHub Releases instead)
 data/aqi.db
 data/aqi.db-*
+data/aqi.db.gz
+data/aqi.db.tmp
+data/aqi.db.part
+data/raw-aqi-csv.zip
 data/*.db
 data/aqi/
 data/_update_*/
